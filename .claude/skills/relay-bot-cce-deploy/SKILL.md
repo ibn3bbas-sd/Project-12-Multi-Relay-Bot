@@ -380,6 +380,27 @@ the app may need Facebook Login for Business (fallback would need a public `vide
 - Killing the pod with `rollout restart` mid-run shows the old pod as `Error`; harmless (videos are only marked
   processed after upload). Running `git commit` while Claude commits gives `index.lock: File exists`; just re-check.
 
+## Egress cost and hosting options (2026-12-08)
+
+- The cluster's NAT EIP and the jumpbox EIP are both **billed per GB** (NAT 100 Mbit/s, jumpbox 10 Mbit/s). Moving
+  the bot to the jumpbox in Docker saves nothing on egress, uploads get ~10x slower, and it mixes a personal bot
+  into the company bastion. Don't.
+- Measure the bot's own traffic with the cluster Prometheus (service `observability/kps-kube-prometheus-stack-prometheus`,
+  only ~5 days retained), from the jumpbox:
+  `kubectl get --raw "/api/v1/namespaces/observability/services/kps-kube-prometheus-stack-prometheus:9090/proxy/api/v1/query?query=<urlencoded>"`
+  with `sum by (namespace)(increase(container_network_transmit_bytes_total{pod!=""}[5d]))` (and `receive`).
+  `kube-system`/`observability` totals are mostly in-cluster traffic; ignore them for EIP cost.
+- Measured: relay-bot about **2 GB/day out and 2 GB/day in (~60 GB/30 d each)**, at 1m CPU / 205 MiB idle.
+  That is more than Cloud Eye showed as "out" for the whole EIP in 30 days, so check how Cloud Eye labels direction.
+  Rough cost at ~$0.10/GB: ~$6/month (per-GB price not confirmed).
+- Personal VPS options for ~60 GB/month (blog prices, verify): OVHcloud VPS-1 ~EUR 4 (2 vCPU/4 GB, unmetered),
+  Hetzner CX23 ~EUR 6 (20 TB, availability unclear), Contabo ~EUR 5 (slow disk), Vultr/Linode/DO $20-24 (too much),
+  Huawei FlexusL Riyadh (bundled TB, check console). Needs 2 vCPU, 2-4 GB RAM, 40 GB disk.
+- **Main risk of any move: YouTube blocking datacenter IPs** ("Sign in to confirm you're not a bot", even with valid
+  cookies). The current Huawei egress works and the cookie account can't be replaced. Before moving, run yt-dlp with
+  the cookies on the new box (`-F` plus one full download); then move with `docker-compose` and copy `/data` +
+  `config/token.json`.
+
 ## Deploy commands
 
 ```bash
