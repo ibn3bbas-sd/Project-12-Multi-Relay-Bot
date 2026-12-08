@@ -170,6 +170,18 @@ Open questions:
 - [ ] Source: customers send files (planned) or also pull from the customer's own YouTube channel?
 - [ ] Verify the real YouTube upload limit in Cloud Console (old docs say ~6/day, Google's quota page now says 100 calls/day)
 
+## Egress cost / hosting decision (2026-12-08, open)
+
+The cluster bills its NAT EIP per GB. Prometheus (5 days): relay-bot sends ~2 GB/day and receives ~2 GB/day
+(~60 GB/30 d each, roughly $6/month at ~$0.10/GB).
+
+- [x] Measure relay-bot's own traffic share (Prometheus, per namespace)
+- [x] Jumpbox in Docker: rejected (its EIP is also per GB, 10 Mbit/s, mixes roles on the bastion)
+- [ ] Check Cloud Eye direction labels (bot alone exceeds the EIP's 30-day "out" figure)
+- [ ] Confirm the per-GB price
+- [ ] Decide: keep on the POC cluster (get the cost approved) or move to a personal VPS
+- [ ] If moving: test yt-dlp + cookies on the new box first (datacenter IPs get bot-checked); OVH VPS-1 first, FlexusL Riyadh as fallback
+
 ## Still open
 
 - [x] Old retained EVS disk from the first PVC deleted (2026-11-18)
